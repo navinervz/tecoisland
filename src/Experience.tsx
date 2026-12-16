@@ -91,7 +91,7 @@ function Scene() {
       ))}
       <Tooltip cfg={hover} />
 
-      <EffectComposer disableNormalPass>
+      <EffectComposer>
         <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.6} luminanceSmoothing={0.3} />
         <DepthOfField focusDistance={0.02} focalLength={0.05} bokehScale={2.2} />
         <Vignette eskil={false} offset={0.25} darkness={0.75} />

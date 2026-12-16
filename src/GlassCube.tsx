@@ -55,7 +55,7 @@ export default function GlassCube({
           backside
           color={'#bfe0ff'}
         />
-        <Edges ref={edgeRef} threshold={15}>
+        <Edges ref={edgeRef as any} threshold={15}>
           <lineBasicMaterial attach="material" color={cfg.accent} transparent toneMapped={false} />
         </Edges>
       </mesh>
