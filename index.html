@@ -59,6 +59,15 @@ body{font-family:'Vazirmatn',sans-serif;color:var(--txt)}
 .icon-chip{min-width:34px;height:34px;border:1px solid var(--panel-border);border-radius:8px;background:var(--panel-bg);
   display:flex;align-items:center;justify-content:center;color:var(--cyan);font-family:'Rajdhani',sans-serif;font-size:12px;
   position:relative;padding:0 12px;user-select:none;font-weight:700;letter-spacing:1.5px;gap:7px}
+.lang-chip{cursor:pointer;gap:6px;font-weight:700;letter-spacing:1px;transition:.25s}
+.lang-chip:hover{border-color:var(--cyan);color:#fff;box-shadow:0 0 16px rgba(63,216,255,.3)}
+.lang-chip .globe{font-size:12px;filter:saturate(.8)}
+html.lang-en body{font-family:'Rajdhani','Vazirmatn',system-ui,sans-serif;letter-spacing:.2px}
+html.lang-en .chat-title{font-size:24px}
+html.lang-en .bub,html.lang-en .modal-body,html.lang-en .news-body,
+html.lang-en .svc span,html.lang-en .empty{line-height:1.75}
+html.lang-en .panel-head,html.lang-en .modal-head h2{letter-spacing:.4px}
+html.lang-en .news-title,html.lang-en .sc-name{text-align:inherit}
 .livedot{width:8px;height:8px;border-radius:50%;background:#49e6a0;box-shadow:0 0 9px #49e6a0;
   animation:pulse 1.8s infinite}
 .icon-chip.acct{cursor:pointer;font-family:'Vazirmatn',sans-serif;font-weight:500;letter-spacing:0;
@@ -667,6 +676,7 @@ footer{position:fixed;z-index:15;bottom:2px;left:50%;transform:translateX(-50%);
 <div id="loading"><div class="load-logo">TECO</div><p>در حال آماده‌سازی طبقه ایجنت‌ها…</p></div>
 <div id="err"></div>
 
+<script src="i18n.js"></script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -2309,7 +2319,8 @@ function generateSiteHTML(req){
   const ficons=['✨','🔍','🧪','📅','🛒','🖼️','📝','✉️'];
   const cards=feats.slice(0,6).map((f,i)=>
     `<div><h3>${ficons[i%ficons.length]} ${esc(f)}</h3><p>این بخش توسط ایجنت‌های تکو مطابق سفارش شما پیاده‌سازی شده است.</p></div>`).join('');
-  return `<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8">
+  const __en=(window.tecoLang&&window.tecoLang()==="en");
+  const __out=`<!DOCTYPE html><html dir="${__en?"ltr":"rtl"}" lang="${__en?"en":"fa"}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(kind)} — ساخته‌شده با TECO</title>
 <meta name="description" content="${esc(req).slice(0,150)}">
@@ -2346,6 +2357,7 @@ footer{padding:24px;text-align:center;font-size:11px;color:${dim};border-top:1px
 <a href="#">تماس با ما</a></section>
 <footer>© ${new Date().getFullYear()} — Built with TECO SiteGen ⚡</footer>
 </body></html>`;
+  return (__en&&window.tecoT)?window.tecoT(__out):__out;
 }
 function downloadSite(){
   const blob=new Blob([generatedHTML||generateSiteHTML(lastRequest)],{type:'text/html'});
@@ -2606,7 +2618,7 @@ function saveProject(name){
   USER.projects=USER.projects||[];
   USER.projects.unshift({ id:'p'+Date.now(), name:name||('پروژه '+(USER.projects.length+1)),
     req:lastRequest, html:generatedHTML||generateSiteHTML(lastRequest), live:true,
-    date:new Date().toLocaleDateString('fa-IR'), deployed:false });
+    date:new Date().toLocaleDateString((window.tecoLang&&window.tecoLang()==='en')?'en-GB':'fa-IR'), deployed:false });
   USER.projects.slice(1).forEach(p=>p.live=false);
   saveUserData();
   toast('💾 پروژه در حساب شما ذخیره شد',true);
@@ -2688,7 +2700,7 @@ async function doAuth(){
     if(!$('auTerms')?.checked){ if(eP2) eP2.textContent='پذیرش قوانین الزامی است'; return; }
     const salt=newSalt();
     users[mail]={ name, salt, hash:await hashPw(pw,salt), projects:[], github:null,
-      joined:new Date().toLocaleDateString('fa-IR') };
+      joined:new Date().toLocaleDateString((window.tecoLang&&window.tecoLang()==='en')?'en-GB':'fa-IR') };
     STORE.saveUsers(users);
     USER={ email:mail, name, projects:[], github:null, joined:users[mail].joined };
   }
@@ -2739,7 +2751,7 @@ function wireGH(){
       const r=await fetch('https://api.github.com/user',{ headers:{ Authorization:'Bearer '+tk, Accept:'application/vnd.github+json' }});
       if(!r.ok) throw new Error('invalid');
       const u=await r.json();
-      if(!USER){ USER={ email:'guest@teco.local', name:u.login, projects:[], github:null, joined:new Date().toLocaleDateString('fa-IR') }; }
+      if(!USER){ USER={ email:'guest@teco.local', name:u.login, projects:[], github:null, joined:new Date().toLocaleDateString((window.tecoLang&&window.tecoLang()==='en')?'en-GB':'fa-IR') }; }
       USER.github={ token:tk, login:u.login, avatar:u.avatar_url };
       saveUserData(); updateAcctChip();
       toast('🐙 گیت‌هاب متصل شد: '+u.login,true);
@@ -3367,6 +3379,14 @@ chatInput.addEventListener('paste',e=>{
 
 /* ---------- guided intake flow ---------- */
 const KIND_MAP=[
+  {k:['cafe','café','restaurant','coffee','food','bistro'],v:'کافه و رستوران'},
+  {k:['shop','store','ecommerce','e-commerce','product'],v:'فروشگاه اینترنتی'},
+  {k:['gym','fitness','yoga','sport'],v:'باشگاه ورزشی'},
+  {k:['clinic','doctor','dental','medical','health'],v:'کلینیک پزشکی'},
+  {k:['startup','saas','company','corporate','agency','service'],v:'شرکتی / SaaS'},
+  {k:['fashion','boutique','atelier','clothing'],v:'مزون و فشن'},
+  {k:['portfolio','resume','personal','cv'],v:'پورتفولیو شخصی'},
+  {k:['travel','tour','hotel','trip'],v:'گردشگری'},
   {k:['کافه','رستوران','فست','قهوه','غذا'],v:'کافه و رستوران'},
   {k:['فروشگاه','شاپ','فروش','محصول','آنلاین‌شاپ'],v:'فروشگاه اینترنتی'},
   {k:['باشگاه','ورزش','فیتنس','یوگا'],v:'باشگاه ورزشی'},
@@ -3413,11 +3433,11 @@ function backToChat(){
 async function handleEdit(text){
   const t=text.toLowerCase();
   // preview
-  if(t.includes('پیش‌نمایش')||t.includes('پیش نمایش')||t.includes('نشان')){
+  if(t.includes('پیش‌نمایش')||t.includes('پیش نمایش')||t.includes('نشان')||t.includes('preview')||t.includes('show me')){
     preview.classList.add('show'); await botSay('بفرمایید — پیش‌نمایش زنده باز شد 👁'); editChips(); return;
   }
   // new project
-  if(t.includes('پروژه جدید')||t.includes('از اول')||t.includes('شروع دوباره')){
+  if(t.includes('پروژه جدید')||t.includes('از اول')||t.includes('شروع دوباره')||t.includes('new project')||t.includes('start over')){
     await botSay('باشه! بریم سراغ یک پروژه تازه 🚀',700);
     setTimeout(resetAll,600); return;
   }
@@ -3428,17 +3448,17 @@ async function handleEdit(text){
       <div class="swatches">${PALETTES[pk].map(c=>`<i style="background:${c}"></i>`).join('')}</div>
       پیش‌نمایش به‌روز شد.`);
     editChips(); return; }
-  if(t.includes('رنگ')){
+  if(t.includes('رنگ')||t.includes('colour')||t.includes('color')||t.includes('palette')){
     await botSay('کدام رنگ‌بندی را دوست دارید؟');
     setChips(Object.keys(PALETTES).map(k=>({t:k})));
     return;
   }
   // theme
-  if(t.includes('روشن')||t.includes('لایت')){ BRIEF.style='گرم و صمیمی'; refreshPreview();
+  if(t.includes('روشن')||t.includes('لایت')||t.includes('light')){ BRIEF.style='گرم و صمیمی'; refreshPreview();
     await botSay('تم به حالت <b>روشن</b> تغییر کرد ☀️ پیش‌نمایش به‌روز شد.'); editChips(); return; }
-  if(t.includes('تیره')||t.includes('دارک')){ BRIEF.style='لوکس و تیره'; refreshPreview();
+  if(t.includes('تیره')||t.includes('دارک')||t.includes('dark')){ BRIEF.style='لوکس و تیره'; refreshPreview();
     await botSay('تم به حالت <b>تیره</b> تغییر کرد 🌙 پیش‌نمایش به‌روز شد.'); editChips(); return; }
-  if(t.includes('تم')){
+  if(t.includes('تم')||t.includes('theme')){
     await botSay('کدام حالت را می‌پسندید؟');
     setChips([{t:'تم روشن'},{t:'تم تیره'}]); return;
   }
@@ -3448,25 +3468,25 @@ async function handleEdit(text){
   if(found){ BRIEF.features.push(found); refreshPreview();
     await botSay(`بخش <b>${found}</b> اضافه شد ✓ حالا سایت شما ${BRIEF.features.length} بخش دارد.`);
     editChips(); return; }
-  if(t.includes('افزودن')||t.includes('اضافه')||t.includes('بخش')){
+  if(t.includes('افزودن')||t.includes('اضافه')||t.includes('بخش')||t.includes('add')||t.includes('section')){
     await botSay('کدام بخش را اضافه کنم؟');
     setChips(SEC.slice(0,6).map(s=>({t:s}))); return;
   }
   // main text
-  if(t.includes('متن')||t.includes('عنوان')||t.includes('تیتر')){
+  if(t.includes('متن')||t.includes('عنوان')||t.includes('تیتر')||t.includes('text')||t.includes('headline')||t.includes('title')){
     await botSay('متن جدید را بنویسید تا در بخش اصلی سایت قرار دهم ✏️'); return;
   }
   // remove
-  if(t.includes('حذف')){
+  if(t.includes('حذف')||t.includes('remove')||t.includes('delete')){
     if(BRIEF.features.length){ const r=BRIEF.features.pop(); refreshPreview();
       await botSay(`بخش <b>${r}</b> حذف شد ✓`); }
     else await botSay('بخشی برای حذف باقی نمانده است.');
     editChips(); return;
   }
   // deploy / download shortcuts
-  if(t.includes('دیپلوی')||t.includes('انتشار')){ openModal('deploy');
+  if(t.includes('دیپلوی')||t.includes('انتشار')||t.includes('deploy')||t.includes('publish')){ openModal('deploy');
     await botSay('پنجره دیپلوی را باز کردم 🚀'); editChips(); return; }
-  if(t.includes('دانلود')){ downloadSite(); await botSay('فایل پروژه دانلود شد ⬇️'); editChips(); return; }
+  if(t.includes('دانلود')||t.includes('download')){ downloadSite(); await botSay('فایل پروژه دانلود شد ⬇️'); editChips(); return; }
   if(t.includes('گیت')||t.includes('github')){ openModal(USER?.github?.token?'ghConnect':'github');
     await botSay('پنجره گیت‌هاب باز شد 🐙'); editChips(); return; }
   // free text → treat as new headline/description
@@ -3508,7 +3528,7 @@ async function handleUser(text,fromChip=false){
       await botSay('پالت این تصویر روی سایت اعمال شد 🎨 پیش‌نمایش به‌روز شد.'); editChips(); return; }
     return handleEdit(text);
   }
-  if(/^(بساز|شروع|بریم|ok|okay|باشه|تایید|همینه)/.test(t.trim()) || t.includes('شروع کن')){
+  if(/^(بساز|شروع|بریم|ok|okay|باشه|تایید|همینه|build|go|start|yes|done)/.test(t.trim()) || t.includes('شروع کن') || t.includes('build it')){
     return kickoffBuild();
   }
 
